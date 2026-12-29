@@ -110,6 +110,30 @@ public final class Icones {
 		case "ChevronDroite":
 			g.getChildren().add(trait("M34 12 L70 50 L34 88", 15, degrade("#ffffff", "#2fd8ff")));
 			break;
+		case "MaListe":
+			for (int y = 14; y <= 66; y += 26) {
+				g.getChildren().add(rect(8, y, 16, 16, 8, degrade("#ffe27a", "#ff9f1a")));
+				g.getChildren().add(rect(34, y + 2, 58, 12, 10, degrade("#8cf0ff", "#2f6bff")));
+			}
+			break;
+		case "Valider_filtre":
+			g.getChildren().add(trait("M16 54 L40 77 L84 25", 17, Color.web("#d8ffe9")));
+			lueur = Color.web("#1fd67a");
+			break;
+		case "Quitter":
+			g.getChildren().add(trait("M24 24 L76 76 M76 24 L24 76", 16, Color.web("#ffe3e9")));
+			lueur = Color.web("#ff3d68");
+			break;
+		case "Rejouer":
+			g.getChildren().add(trait("M78 34 A32 32 0 1 0 82 56", 12, Color.web("#fff0d4")));
+			g.getChildren().add(forme("M88 14 L86 46 L57 36 Z", Color.web("#fff0d4")));
+			lueur = Color.web("#ffa51f");
+			break;
+		case "Passer":
+			g.getChildren().add(forme("M14 18 L48 50 L14 82 Z M46 18 L80 50 L46 82 Z", Color.web("#efe4ff")));
+			g.getChildren().add(rect(80, 18, 10, 64, 6, Color.web("#efe4ff")));
+			lueur = Color.web("#9a5cff");
+			break;
 		default:
 			return null;
 		}

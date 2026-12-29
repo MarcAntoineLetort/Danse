@@ -180,6 +180,7 @@ public class MainDanse extends Application {
 			importerTitresVideosDanses();
 			importerListeArtistes();
 			completerDanses();
+			MaListe.charger();
 		}
 	}
 
@@ -195,6 +196,7 @@ public class MainDanse extends Application {
 		genererBoutonIllimite();
 		genererBoutonMelange();
 		genererBoutonsSelection();
+		genererBoutonMaListe();
 
 		VariableUtile.boutonsMenu.add(VariableUtile.boutonSuivant);
 		VariableUtile.boutonsMenu.add(VariableUtile.boutonPrecedent);
@@ -203,6 +205,7 @@ public class MainDanse extends Application {
 		VariableUtile.boutonsMenu.add(VariableUtile.boutonIllimite);
 		VariableUtile.boutonsMenu.add(VariableUtile.boutonMelange);
 		VariableUtile.boutonsMenu.add(VariableUtile.boutonSelection);
+		VariableUtile.boutonsMenu.add(VariableUtile.boutonMaListe);
 		VariableUtile.boutonsFiltresAnnexes.add(VariableUtile.boutonFiltreValider);
 		VariableUtile.boutonsFiltresAnnexes.add(VariableUtile.boutonFiltreReinitialiser);
 		VariableUtile.boutonsTriAnnexes.add(VariableUtile.boutonTriValider);
@@ -243,14 +246,20 @@ public class MainDanse extends Application {
 		VariableUtile.root.getChildren().add(VariableUtile.textCompteur);
 
 		// Barre de recherche
-		VariableUtile.barreRecherche = new BarreRecherche(VariableUtile.px * 46.5, VariableUtile.py * 6.1,
-				VariableUtile.px * 28, VariableUtile.py * 6.6, "LoupePetite");
+		VariableUtile.barreRecherche = new BarreRecherche(VariableUtile.px * 53, VariableUtile.py * 6.1,
+				VariableUtile.px * 24.5, VariableUtile.py * 6.6, "LoupePetite");
 		VariableUtile.barreRecherche.setVisible(false);
 
 		// Touches de contrôle (Échap, espace, flèches, retour arrière)
 		VariableUtile.scene.setOnKeyPressed(new EventHandler<KeyEvent>() {
 			public void handle(KeyEvent ke) {
 				KeyCode code = ke.getCode();
+				if (Fenetres.ouverte()) {
+					if (code == KeyCode.ESCAPE) {
+						Fenetres.echap();
+					}
+					return;
+				}
 				if (!VariableUtile.ecranMenuActif() || VariableUtile.lecteurVLCJ.estEnPleinEcran) {
 					if (code == KeyCode.ESCAPE) {
 						VariableUtile.quitterPleinEcran();
@@ -265,7 +274,13 @@ public class MainDanse extends Application {
 						}
 					}
 				} else {
-					if (code == KeyCode.BACK_SPACE && VariableUtile.barreRecherche.text.getText().length() > 0) {
+					if (MaListe.ecranActif) {
+						if (code == KeyCode.LEFT || code == KeyCode.PAGE_UP) {
+							MaListe.changerPage(-1);
+						} else if (code == KeyCode.RIGHT || code == KeyCode.PAGE_DOWN) {
+							MaListe.changerPage(1);
+						}
+					} else if (code == KeyCode.BACK_SPACE && VariableUtile.barreRecherche.text.getText().length() > 0) {
 						String t = VariableUtile.barreRecherche.text.getText();
 						VariableUtile.barreRecherche.text.setText(t.substring(0, t.length() - 1));
 						validerFiltre();
@@ -284,7 +299,7 @@ public class MainDanse extends Application {
 		// Saisie du texte : KEY_TYPED gère aussi les accents, apostrophes, tirets…
 		VariableUtile.scene.setOnKeyTyped(new EventHandler<KeyEvent>() {
 			public void handle(KeyEvent ke) {
-				if (!VariableUtile.ecranMenuActif()) {
+				if (!VariableUtile.ecranMenuActif() || Fenetres.ouverte() || MaListe.ecranActif) {
 					return;
 				}
 				String c = ke.getCharacter();
@@ -405,7 +420,11 @@ public class MainDanse extends Application {
 		VariableUtile.boutonPasser.setVisible(false);
 		VariableUtile.boutonPasser.cadre.setOnMouseReleased(me -> {
 			VariableUtile.lecteurVLCJ.arreter();
-			VariableUtile.lancerVideoAuHasard();
+			if (VariableUtile.modeSelection) {
+				VariableUtile.selectionSuivante();
+			} else {
+				VariableUtile.lancerVideoAuHasard();
+			}
 		});
 	}
 
@@ -481,6 +500,14 @@ public class MainDanse extends Application {
 		VariableUtile.boutonAnnulerSelection.setLabel("Annuler");
 		VariableUtile.boutonAnnulerSelection.setVisible(false);
 		VariableUtile.boutonAnnulerSelection.cadre.setOnMouseReleased(me -> VariableUtile.finSelection());
+	}
+
+	private void genererBoutonMaListe() {
+		VariableUtile.boutonMaListe = new Bouton(VariableUtile.px * 44, VariableUtile.py * 3.2, VariableUtile.px * LB,
+				VariableUtile.py * HB, 22, "MaListe");
+		VariableUtile.boutonMaListe.setLabel("Ma liste");
+		VariableUtile.boutonMaListe.setVisible(false);
+		VariableUtile.boutonMaListe.cadre.setOnMouseReleased(me -> MaListe.ouvrir());
 	}
 
 	private void genererBoutonsTri() {
@@ -868,11 +895,11 @@ public class MainDanse extends Application {
 			VariableUtile.boutonsDanse.clear();
 		}
 		ArrayList<Danse> dansesAafficher = modeSelection ? VariableUtile.dansesSelectionnees
-				: VariableUtile.dansesFiltrees;
+				: MaListe.ecranActif ? MaListe.danses() : VariableUtile.dansesFiltrees;
 		ArrayList<Danse> affichees = new ArrayList<>();
 
 		for (int i = 0; i < 6; i++) {
-			int numeroDanse = modeSelection ? i : i + 6 * VariableUtile.page;
+			int numeroDanse = modeSelection ? i : i + 6 * (MaListe.ecranActif ? MaListe.page : VariableUtile.page);
 			if (dansesAafficher.size() > numeroDanse) {
 
 				double largeurPositionBouton = i > 2 ? VariableUtile.px * (i - 3) * 20 + VariableUtile.px * 15

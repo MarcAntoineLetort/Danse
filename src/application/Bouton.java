@@ -13,6 +13,7 @@ import javafx.scene.Parent;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseDragEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
@@ -64,6 +65,7 @@ public class Bouton extends Parent {
 	private boolean carteDanse = false;
 	private boolean sansPlaque = false;
 	private Color accent = Theme.CYAN;
+	private Color teinte; // couleur fixe des boutons d'action (sinon couleur d'ambiance)
 	private double largeurBouton;
 	private double centreX;
 	private double centreY;
@@ -256,6 +258,9 @@ public class Bouton extends Parent {
 
 		this.cadre.setOnMousePressed(new EventHandler<MouseEvent>() {
 			public void handle(MouseEvent me) {
+				if (me.getButton() != MouseButton.PRIMARY) {
+					return;
+				}
 				animerEchelle(0.97, 70);
 				if (VariableUtile.modeSelection) {
 					// Déplacement de la danse pour échange : l'image suit le pointeur
@@ -279,9 +284,13 @@ public class Bouton extends Parent {
 		this.cadre.setOnMouseReleased(new EventHandler<MouseEvent>() {
 			public void handle(MouseEvent me) {
 				animerEchelle(survol ? 1.04 : 1.0, 90);
-				if (!VariableUtile.modeSelection) {
+				if (me.getButton() == MouseButton.SECONDARY && !danse.equals(VariableUtile.danseNeant)) {
+					Fenetres.menuContextuel(danse, me.getSceneX(), me.getSceneY());
+				} else if (me.getButton() != MouseButton.PRIMARY) {
+					return;
+				} else if (!VariableUtile.modeSelection) {
 					// Démarrage de la vidéo
-					VariableUtile.lancerVideo(danse);
+					VariableUtile.lancerDepuisMenu(danse);
 				} else if (VariableUtile.imageViewDanseEchangeSelection != null) {
 					finirGlissementSelection();
 				}
@@ -317,7 +326,9 @@ public class Bouton extends Parent {
 
 		this.cadre.setOnDragDetected(new EventHandler<MouseEvent>() {
 			public void handle(MouseEvent event) {
-				VariableUtile.scene.startFullDrag();
+				if (event.isPrimaryButtonDown()) {
+					VariableUtile.scene.startFullDrag();
+				}
 			}
 		});
 
@@ -418,7 +429,23 @@ public class Bouton extends Parent {
 		this.taillePoliceBase = Math.max(6, taillePolice * Theme.echelleTexte());
 		centreX = positionLargeur + largeur / 2;
 		centreY = positionHauteur + hauteur / 2;
-		double arc = Math.min(largeur, hauteur) * 0.28;
+		switch (texte) {
+		case "Valider_filtre":
+			teinte = Color.web("#1fd67a");
+			break;
+		case "Quitter":
+			teinte = Color.web("#ff3d68");
+			break;
+		case "Rejouer":
+			teinte = Color.web("#ffa51f");
+			break;
+		case "Passer":
+			teinte = Color.web("#9a5cff");
+			break;
+		default:
+			break;
+		}
+		double arc = Math.min(largeur, hauteur) * (teinte != null ? 0.55 : 0.28);
 
 		this.rectangle = new Rectangle(largeur, hauteur);
 		rectangle.setX(positionLargeur);
@@ -559,7 +586,7 @@ public class Bouton extends Parent {
 		if (carteDanse) {
 			return;
 		}
-		Color ambiance = Theme.ambianceProperty().get();
+		Color ambiance = teinte != null ? teinte : Theme.ambianceProperty().get();
 		// couleur vive dérivée de la danse survolée
 		Color vive = Color.hsb(ambiance.getHue(), Math.max(0.55, ambiance.getSaturation()), 1.0);
 		if (sansPlaque) {

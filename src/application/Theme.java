@@ -300,7 +300,7 @@ public final class Theme {
 		t2.setRotate(-20);
 		t2.setLayoutX(L * 0.80);
 		t2.setLayoutY(H * 0.72);
-		Circle anneau = new Circle(L * 0.92, H * 0.57, L * 0.005);
+		Circle anneau = new Circle(L * 0.888, H * 0.63, L * 0.005);
 		anneau.setFill(null);
 		anneau.setStroke(Color.web("#6fa0ff", 0.55));
 		anneau.setStrokeWidth(2);

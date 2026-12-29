@@ -69,6 +69,9 @@ public class VariableUtile {
 	public static Bouton boutonIllimite;
 	public static Bouton boutonMelange;
 	public static Bouton boutonSelection;
+	public static Bouton boutonMaListe;
+	/** Danse lancée depuis le menu principal (une proposition est possible à la fin). */
+	private static Danse danseAvecProposition;
 	public static Bouton boutonLancerSelection;
 	public static Bouton boutonAnnulerSelection;
 	public static Bouton boutonReinitialiserSelection;
@@ -139,6 +142,10 @@ public class VariableUtile {
 
 	public static void genererTextPage() {
 		if (textPage != null) {
+			if (MaListe.ecranActif) {
+				MaListe.texte();
+				return;
+			}
 			int numDanseSelectionne = 0;
 			if (danseSelectionnee != null) {
 				numDanseSelectionne = danseSelectionnee.ordreActuel;
@@ -167,7 +174,7 @@ public class VariableUtile {
 				nouvelle.genererSuperTitre("Suggestion");
 				boutonsMenu.add(nouvelle);
 				// la suggestion n'est visible que si le menu principal l'est
-				nouvelle.setVisible(!boutonsDanse.isEmpty() && boutonsDanse.get(0).isVisible());
+				nouvelle.setVisible(!MaListe.ecranActif && !boutonsDanse.isEmpty() && boutonsDanse.get(0).isVisible());
 				if (danse.imageDanse1 == null) {
 					danse.importerImagesAsync(() -> {
 						nouvelle.rafraichirImage();
@@ -224,11 +231,26 @@ public class VariableUtile {
 				|| lecteurVLCJ.estEnPleinEcran || actionsVisibles());
 	}
 
-	public static void lancerVideo(Danse danse) {
-		if (!fichierVideo(danse).exists()) {
-			MainDanse.afficherErreur("Vidéo introuvable : " + fichierVideo(danse));
+	/** Lancement par un clic sur une carte (menu principal, proposition ou « Ma liste »). */
+	public static void lancerDepuisMenu(Danse danse) {
+		boolean depuisListe = MaListe.ecranActif;
+		if (!lancerVideo(danse)) {
 			return;
 		}
+		if (depuisListe) {
+			MaListe.retirer(danse);
+		} else {
+			danseAvecProposition = danse;
+		}
+	}
+
+	public static boolean lancerVideo(Danse danse) {
+		if (!fichierVideo(danse).exists()) {
+			MainDanse.afficherErreur("Vidéo introuvable : " + fichierVideo(danse));
+			return false;
+		}
+		danseAvecProposition = null;
+		cacherBarreAction();
 		MainDanse.annulerDecompte();
 		lecteurVLCJ.arreter();
 
@@ -256,6 +278,7 @@ public class VariableUtile {
 
 		videoEnCours = true;
 		scene.setCursor(Cursor.NONE);
+		return true;
 	}
 
 	private static void actionVideoTerminee() {
@@ -265,16 +288,19 @@ public class VariableUtile {
 			return;
 		}
 		if (modeSelection) {
-			numeroProchaineDanseSelection++;
-			if (dansesSelectionnees.size() > numeroProchaineDanseSelection) {
-				if (MainDanse.sauterDansesVides()) {
-					lancerVideo(dansesSelectionnees.get(numeroProchaineDanseSelection));
-				} else {
-					finSelection();
-				}
-			} else {
-				finSelection();
-			}
+			selectionSuivante();
+		} else if (danseAvecProposition != null && !modeIllimite) {
+			Fenetres.proposerApres(danseAvecProposition);
+		}
+	}
+
+	/** Passe à la danse suivante de la sélection, ou la termine. */
+	public static void selectionSuivante() {
+		numeroProchaineDanseSelection++;
+		if (dansesSelectionnees.size() > numeroProchaineDanseSelection && MainDanse.sauterDansesVides()) {
+			lancerVideo(dansesSelectionnees.get(numeroProchaineDanseSelection));
+		} else {
+			finSelection();
 		}
 	}
 
@@ -568,6 +594,7 @@ public class VariableUtile {
 			unText.setVisible(false);
 		}
 		barreRecherche.setVisible(false);
+		MaListe.cacher();
 	}
 
 	public static void cacherBarreAction() {
@@ -608,6 +635,10 @@ public class VariableUtile {
 	}
 
 	public static void afficherMenuPrincipal() {
+		if (MaListe.ecranActif) {
+			MaListe.afficher();
+			return;
+		}
 		Theme.afficherFond(true);
 		for (Bouton bouton : boutonsDanse) {
 			bouton.setVisible(true);
@@ -625,7 +656,7 @@ public class VariableUtile {
 
 	public static void afficherBarreAction() {
 		for (Bouton boutonAction : boutonsAction) {
-			if (modeIllimite || !boutonAction.text.getText().equals("Passer")) {
+			if (modeIllimite || modeSelection || !boutonAction.text.getText().equals("Passer")) {
 				boutonAction.setVisible(true);
 				boutonAction.toFront();
 			}
