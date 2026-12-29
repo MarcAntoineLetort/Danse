@@ -18,6 +18,25 @@ public final class Fenetres {
 	private static Group courante;
 	private static Runnable surEchap;
 
+	/** Teinte d'ambiance en cours, à la luminosité voulue. */
+	private static Color ton(double saturation, double luminosite) {
+		Color c = Theme.ambianceProperty().get();
+		return Color.hsb(c.getHue(), Math.min(c.getSaturation(), saturation), luminosite);
+	}
+
+	/** Assombrit un fond jusqu'à ce que le texte blanc soit bien lisible (contraste 5:1 au moins). */
+	private static Color lisible(Color c) {
+		while (1.05 / (0.2126 * lineaire(c.getRed()) + 0.7152 * lineaire(c.getGreen())
+				+ 0.0722 * lineaire(c.getBlue()) + 0.05) < 5) {
+			c = c.deriveColor(0, 1, 0.92, 1);
+		}
+		return c;
+	}
+
+	private static double lineaire(double v) {
+		return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+	}
+
 	static boolean ouverte() {
 		return courante != null;
 	}
@@ -40,7 +59,7 @@ public final class Fenetres {
 		courante = new Group();
 		surEchap = echap;
 		Rectangle voile = new Rectangle(VariableUtile.scene.getWidth() * 2, VariableUtile.scene.getHeight() * 2,
-				Color.color(0, 0.01, 0.08, opacite));
+				ton(0.8, 0.08).deriveColor(0, 1, 1, opacite));
 		courante.getChildren().add(voile);
 		VariableUtile.root.getChildren().add(courante);
 		return courante;
@@ -50,10 +69,10 @@ public final class Fenetres {
 		Rectangle r = new Rectangle(x, y, l, h);
 		r.setArcWidth(30);
 		r.setArcHeight(30);
-		r.setFill(Color.web("#0b1540", 0.97));
-		r.setStroke(Theme.CYAN);
+		r.setFill(ton(0.75, 0.16));
+		r.setStroke(ton(0.8, 1));
 		r.setStrokeWidth(2);
-		r.setEffect(Theme.lueur(Theme.CYAN, 0.5, 24));
+		r.setEffect(Theme.lueur(ton(0.8, 1), 0.5, 24));
 		return r;
 	}
 
@@ -75,13 +94,14 @@ public final class Fenetres {
 		r.setArcHeight(h);
 		r.setStroke(teinte);
 		r.setStrokeWidth(2);
-		Color repos = teinte.deriveColor(0, 1, 0.35, 1);
+		Color repos = lisible(teinte.deriveColor(0, 1, 0.6, 1));
+		Color survol = lisible(teinte);
 		r.setFill(repos);
 		Group b = new Group(r);
 		Text t = ecrire(b, 0, y + h / 2, h * 0.4, Color.WHITE, libelle);
 		t.setX(x + (l - t.getLayoutBounds().getWidth()) / 2);
 		b.setCursor(Cursor.HAND);
-		b.setOnMouseEntered(e -> r.setFill(teinte.deriveColor(0, 1, 0.7, 1)));
+		b.setOnMouseEntered(e -> r.setFill(survol));
 		b.setOnMouseExited(e -> r.setFill(repos));
 		b.setOnMouseClicked(e -> {
 			if (e.getButton() == MouseButton.PRIMARY) {
@@ -113,12 +133,12 @@ public final class Fenetres {
 		x = Math.min(x, VariableUtile.scene.getWidth() - l - 2 * m);
 		y = Math.min(y, VariableUtile.scene.getHeight() - 2 * h - 3 * m);
 		g.getChildren().add(panneau(x, y, l + 2 * m, 2 * h + 3 * m));
-		pastille(g, x + m, y + m, l, h, MaListe.contient(d) ? "Retirer de la liste" : "Ajouter à la liste", Theme.CYAN,
+		pastille(g, x + m, y + m, l, h, MaListe.contient(d) ? "Retirer de la liste" : "Ajouter à la liste", ton(0.85, 1),
 				() -> {
 					fermer();
 					basculerListe(d);
 				});
-		pastille(g, x + m, y + 2 * m + h, l, h, "Détails", Theme.BLEU, () -> details(d));
+		pastille(g, x + m, y + 2 * m + h, l, h, "Détails", ton(0.85, 1), () -> details(d));
 	}
 
 	private static boolean estUnStyle(Genre genre) {
@@ -159,18 +179,18 @@ public final class Fenetres {
 		}
 
 		// Colonnes : artistes puis styles, chaque ligne précédée de son bouton
-		ecrire(g, px * 40, py * 21, taille, Theme.CYAN, "Artistes");
+		ecrire(g, px * 40, py * 21, taille, ton(0.35, 1), "Artistes");
 		int rang = 0;
 		for (String artiste : d.artistes) {
 			if (artiste == null || rang >= 5) {
 				continue;
 			}
 			double ligne = y + rang++ * h * 1.1;
-			pastille(g, px * 40, ligne, px * 13, h, "Danses de l'artiste", Theme.BLEU, () -> voirArtiste(artiste));
+			pastille(g, px * 40, ligne, px * 13, h, "Danses de l'artiste", ton(0.85, 1), () -> voirArtiste(artiste));
 			ecrire(g, px * 54.5, ligne + h / 2, taille, Color.WHITE, artiste);
 		}
 		double debutStyles = y + Math.max(1, rang) * h * 1.1 + py * 4;
-		ecrire(g, px * 40, debutStyles - py * 2, taille, Theme.CYAN, "Styles");
+		ecrire(g, px * 40, debutStyles - py * 2, taille, ton(0.35, 1), "Styles");
 		int n = 0;
 		for (Genre genre : d.genres) {
 			if (!estUnStyle(genre)) {
@@ -179,12 +199,12 @@ public final class Fenetres {
 			// deux styles par ligne
 			double x = px * (40 + (n % 2) * 22);
 			double ligne = debutStyles + (n++ / 2) * h * 1.1;
-			pastille(g, x, ligne, px * 13, h, "Danses de ce style", Theme.BLEU, () -> voirStyle(genre));
+			pastille(g, x, ligne, px * 13, h, "Danses de ce style", ton(0.85, 1), () -> voirStyle(genre));
 			ecrire(g, x + px * 14.5, ligne + h / 2, taille, Color.WHITE, nomStyle(genre));
 		}
 
 		String libelle = MaListe.contient(d) ? "Retirer de ma liste" : "Ajouter à ma liste";
-		pastille(g, px * 66, py * 81, px * 17, py * 6.5, libelle, Color.web("#2fe08a"), () -> {
+		pastille(g, px * 66, py * 81, px * 17, py * 6.5, libelle, ton(0.85, 1), () -> {
 			basculerListe(d);
 			details(d);
 		});
